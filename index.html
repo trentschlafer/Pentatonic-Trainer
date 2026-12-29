@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pentatonic interval trainer</title>
+<meta name="theme-color" content="#2a1710">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Penta Trainer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3efe9,#120e0b);--ink:light-dark(#1c140f,#f1e9e1);--mute:light-dark(#6d5f55,#a99a8e);--wood:#3a2218;--wood2:#2a1710;--hot:#ff3d68;--ok:#2fb7c9;--card:light-dark(#fff,#1d1612);--line:light-dark(#ddd3c9,#33281f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:clamp(32px,7vw,44px)}
+#keyline{color:var(--mute);font-weight:500}
+#board{background:linear-gradient(180deg,var(--wood),var(--wood2));border-radius:14px;padding:10px 6px 4px;box-shadow:0 10px 30px #0004}
+#board svg{display:block;width:100%;height:auto;touch-action:manipulation}
+</style>
+<header><h1>Pentatonic interval trainer</h1><span id="keyline">F minor · positions 1–5</span></header>
+<div id="board"><svg id="svg" role="img" aria-label="Fretboard"></svg></div>
+
+<style>
+#prompt{font-family:"Barlow Condensed",sans-serif;font-size:clamp(26px,6vw,34px);font-weight:700;margin:18px 0 4px;min-height:1.2em}
+#fb{color:var(--mute);min-height:1.5em;margin-bottom:12px}
+#fb.good{color:var(--ok)}#fb.bad{color:var(--hot)}
+#answers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+#answers button{min-height:64px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-family:"Barlow Condensed",sans-serif;font-size:28px;font-weight:700;transition:transform .08s}
+#answers button:active{transform:scale(.96)}
+#answers button.right{border-color:var(--ok);background:var(--ok);color:#06262b}
+#answers button.wrong{border-color:var(--hot);background:var(--hot);color:#fff}
+#answers.hide{display:none}
+#next{margin-top:10px;width:100%;min-height:48px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+</style>
+<div id="prompt"></div>
+<div id="fb" aria-live="polite"></div>
+<div id="answers"></div>
+<button id="next" hidden>Next (or tap the board)</button>
+
+<style>
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0}
+.st{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.st b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:30px;line-height:1}
+.st span{font-size:13px;color:var(--mute)}
+#weak{font-size:14px;color:var(--mute);margin:-8px 0 20px}
+</style>
+<div id="stats">
+<div class="st"><b id="sScore">0/0</b><span>Correct</span></div>
+<div class="st"><b id="sStreak">0</b><span>Streak</span></div>
+<div class="st"><b id="sLast">–</b><span>Last answer</span></div>
+<div class="st"><b id="sAvg">–</b><span>Avg (goal under 2s)</span></div>
+</div>
+<div id="weak"></div>
+
+<style>
+#set{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:16px}
+h2{font-size:24px;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:var(--card);font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+#reset{justify-self:start;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--line);background:transparent}
+</style>
+<section id="set">
+<div><h2>Positions</h2><div class="row" id="posRow"></div></div>
+<div><h2>Mode</h2><div class="row" id="modeRow"></div>
+<p class="hint">Name it: a fret lights up, you name it. Find it: you get an interval, tap where it is in that position.</p></div>
+<div><h2>Answer as</h2><div class="row" id="ansRow"></div></div>
+<div><h2>Show the box</h2><div class="row" id="boxRow"></div>
+<p class="hint">Hide it once you're getting it right. That's the real test.</p></div>
+<div><h2>Key</h2><select id="key" aria-label="Key"></select>
+<p class="hint">Change the key to check whether you know the intervals or just memorized the frets.</p></div>
+<button id="reset">Reset score</button>
+</section>
+</main>
+
+<script>
+{
+const NN=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'];
+const OPEN=[4,9,2,7,11,4]; // low E..high e pitch classes
+const SN=['E','A','D','G','B','e'];
+const IV={0:'R',3:'b3',5:'4',7:'5',10:'b7'};
+const IVS=['R','b3','4','5','b7'];
+const MAXF=22;
+const $=id=>document.getElementById(id);
+let S={root:5,pos:[1,2,3,4,5],mode:'name',ans:'int',box:true,score:0,total:0,streak:0,times:[],miss:{},v:2};
+let Q=null,locked=false,t0=0;
+try{const s=JSON.parse(localStorage.getItem('pentaTrainer')||'null');if(s){if(!s.v){s.pos=[1,2,3,4,5];s.v=2}S=Object.assign(S,s)}}catch(e){}
+const save=()=>{try{localStorage.setItem('pentaTrainer',JSON.stringify(S))}catch(e){}};
+
+function rf(){const f=((S.root-4)%12+12)%12;return f===0?12:f} // root on low E; use 12 for E so pos1 isn't open
+function iv(s,f){return IV[((OPEN[s]+f-S.root)%12+12)%12]}
+function note(s,f){return NN[(OPEN[s]+f)%12]}
+function scale(s){const a=[];for(let f=0;f<=MAXF+6;f++)if(iv(s,f))a.push(f);return a}
+function box(p){const r=rf(),cells=[];for(let s=0;s<6;s++){const L=scale(s),k=L.indexOf(r);cells.push([s,L[k+p-1]],[s,L[k+p]])}return cells}
+function key(s,f){return s+':'+f}
+
+function windowF(){let lo=99,hi=0;for(const p of S.pos)for(const[,f]of box(p)){lo=Math.min(lo,f);hi=Math.max(hi,f)}return[Math.max(0,lo-1),Math.min(MAXF+4,hi+1)]}
+
+function draw(){
+  const svg=$('svg'),[lo,hi]=windowF(),n=hi-lo+1;
+  const W=Math.max(320,svg.clientWidth||600),fw=W/n,H=Math.round(Math.min(260,Math.max(190,fw*4.2))),top=14,gap=(H-top-30)/5;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const y=s=>top+(5-s)*gap,x=f=>(f-lo+.5)*fw;
+  let h='';
+  for(let f=lo;f<=hi;f++){
+    const xl=(f-lo)*fw;
+    if(f>lo)h+=`<rect x="${xl-1.5}" y="${top-4}" width="3" height="${gap*5+8}" fill="${f===1?'#eee':'#b9b5ad'}"/>`;
+    if([3,5,7,9,15,17,19,21].includes(f%24))h+=`<circle cx="${x(f)}" cy="${top+gap*2.5}" r="${Math.min(7,fw/6)}" fill="#e9dccb" opacity=".35"/>`;
+    if(f%12===0&&f>0){h+=`<circle cx="${x(f)}" cy="${top+gap*1.5}" r="${Math.min(7,fw/6)}" fill="#e9dccb" opacity=".35"/><circle cx="${x(f)}" cy="${top+gap*3.5}" r="${Math.min(7,fw/6)}" fill="#e9dccb" opacity=".35"/>`}
+    h+=`<text x="${x(f)}" y="${H-6}" text-anchor="middle" font-size="13" fill="#d9c9b8" font-family="Barlow">${f}</text>`;
+  }
+  for(let s=0;s<6;s++)h+=`<rect x="0" y="${y(s)-(0.6+s*.0)-(5-s)*.25}" width="${W}" height="${1.2+(5-s)*.5}" fill="#d8d2c6"/><text x="3" y="${y(s)-4}" font-size="11" fill="#d9c9b8" opacity=".7" font-family="Barlow">${SN[s]}</text>`;
+  const r=Math.min(fw*.36,gap*.42);
+  const inBox=new Set();for(const p of S.pos)for(const[s,f]of box(p))inBox.add(key(s,f));
+  const reveal=Q&&locked;
+  const qbox=Q?new Set(box(Q.p).map(([s,f])=>key(s,f))):new Set();
+  for(let s=0;s<6;s++)for(let f=lo;f<=hi;f++){
+    const k=key(s,f),isT=Q&&Q.mode==='name'&&Q.s===s&&Q.f===f;
+    let dot='';
+    const showGhost=(S.box&&inBox.has(k))||(reveal&&qbox.has(k));
+    if(isT)dot=`<circle cx="${x(f)}" cy="${y(s)}" r="${r*1.15}" fill="var(--hot)" stroke="#fff" stroke-width="2.5"/>`;
+    else if(showGhost)dot=`<circle cx="${x(f)}" cy="${y(s)}" r="${r*.8}" fill="#fff" opacity="${reveal&&qbox.has(k)?.85:.22}"/>`;
+    if(Q&&Q.mode==='find'&&Q.tap&&Q.tap[0]===s&&Q.tap[1]===f)dot+=`<circle cx="${x(f)}" cy="${y(s)}" r="${r}" fill="${Q.ok?'var(--ok)':'var(--hot)'}"/>`;
+    if(reveal&&Q.mode==='find'&&Q.p&&qbox.has(k)&&iv(s,f)===Q.iv)dot+=`<circle cx="${x(f)}" cy="${y(s)}" r="${r}" fill="none" stroke="var(--ok)" stroke-width="3"/>`;
+    let lab='';
+    if(reveal&&(qbox.has(k)||isT)){const t=S.ans==='note'&&Q.mode==='name'?note(s,f):iv(s,f);if(t)lab=`<text x="${x(f)}" y="${y(s)+4.5}" text-anchor="middle" font-size="${Math.min(14,r*1.05)}" font-weight="700" fill="${isT?'#fff':'#2a1710'}" font-family="Barlow">${t}</text>`}
+    h+=dot+lab+`<rect data-s="${s}" data-f="${f}" x="${(f-lo)*fw}" y="${y(s)-gap/2}" width="${fw}" height="${gap}" fill="transparent"/>`;
+  }
+  svg.innerHTML=h;
+}
+
+function pickWeighted(items){let tot=0;const w=items.map(it=>{const v=1+2*(S.miss[it.k]||0);tot+=v;return v});let r=Math.random()*tot;for(let i=0;i<items.length;i++){r-=w[i];if(r<=0)return items[i]}return items[items.length-1]}
+
+function newQ(){
+  locked=false;$('next').hidden=true;$('fb').textContent='';$('fb').className='';
+  const items=[];
+  if(S.mode==='name'){for(const p of S.pos)for(const[s,f]of box(p)){const k=`${p}|${iv(s,f)}`;if(!Q||Q.s!==s||Q.f!==f)items.push({p,s,f,k})}}
+  else{for(const p of S.pos)for(const v of IVS)if(box(p).some(([s,f])=>iv(s,f)===v))items.push({p,iv:v,k:`${p}|${v}`})}
+  const it=pickWeighted(items);
+  Q=Object.assign({mode:S.mode},it);
+  if(S.mode==='name'){Q.iv=iv(Q.s,Q.f);$('prompt').textContent=`Position ${Q.p}: ${S.ans==='note'?'what note is this?':'what interval is this?'}`}
+  else $('prompt').textContent=`Find the ${Q.iv} in position ${Q.p}`;
+  renderAns();draw();t0=performance.now();
+}
+
+function renderAns(){
+  const a=$('answers');
+  if(S.mode==='find'){a.className='hide';a.innerHTML='';return}
+  a.className='';
+  const opts=S.ans==='note'?IVS.map(v=>NN[(S.root+{R:0,b3:3,'4':5,'5':7,b7:10}[v])%12]):IVS;
+  a.innerHTML=opts.map((o,i)=>`<button data-i="${i}">${o}</button>`).join('');
+}
+
+function finish(ok,msg){
+  const ms=performance.now()-t0;locked=true;S.total++;
+  if(ok){S.score++;S.streak++;S.times.push(ms);if(S.times.length>20)S.times.shift();S.miss[Q.k]=Math.max(0,(S.miss[Q.k]||0)-1)}
+  else{S.streak=0;S.miss[Q.k]=(S.miss[Q.k]||0)+1}
+  $('fb').textContent=msg;$('fb').className=ok?'good':'bad';
+  $('sLast').textContent=(ms/1000).toFixed(1)+'s';
+  stats();save();draw();$('next').hidden=false;
+  if(ok&&ms<2000)setTimeout(()=>{if(locked)newQ()},900);
+}
+
+function stats(){
+  $('sScore').textContent=`${S.score}/${S.total}`;$('sStreak').textContent=S.streak;
+  $('sAvg').textContent=S.times.length?(S.times.reduce((a,b)=>a+b,0)/S.times.length/1000).toFixed(1)+'s':'–';
+  const w=Object.entries(S.miss).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('weak').textContent=w.length?'Missing most: '+w.map(([k])=>{const[p,v]=k.split('|');return `${v} in position ${p}`}).join(', ')+'. These come up more often.':'';
+}
+
+$('answers').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||locked)return;
+  const i=+b.dataset.i,ok=IVS[i]===Q.iv;
+  b.classList.add(ok?'right':'wrong');
+  if(!ok)$('answers').children[IVS.indexOf(Q.iv)].classList.add('right');
+  const nm=note(Q.s,Q.f);
+  finish(ok,ok?`Yes: ${nm}, the ${Q.iv}, on the ${SN[Q.s]} string at fret ${Q.f}.`:`It's ${nm}, the ${Q.iv}. The whole position is labelled above.`);
+});
+
+$('svg').addEventListener('click',e=>{
+  if(locked){newQ();return}
+  if(!Q||Q.mode!=='find')return;
+  const c=e.target.closest('rect[data-s]');if(!c)return;
+  const s=+c.dataset.s,f=+c.dataset.f,inQ=box(Q.p).some(([a,b])=>a===s&&b===f),v=iv(s,f);
+  Q.tap=[s,f];Q.ok=inQ&&v===Q.iv;
+  let msg;
+  if(Q.ok)msg=`Yes: ${note(s,f)} on the ${SN[s]} string, fret ${f}.`;
+  else if(v===Q.iv)msg=`Right interval, wrong position: that ${v} isn't in position ${Q.p}. The correct ones are circled.`;
+  else msg=v?`That's the ${v}. The ${Q.iv} spots in position ${Q.p} are circled.`:`That fret isn't in the scale. The ${Q.iv} spots are circled.`;
+  finish(Q.ok,msg);
+});
+$('next').addEventListener('click',newQ);
+
+function chips(id,list,get,set){
+  const el=$(id);
+  const r=()=>{el.innerHTML=list.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${get(v)}">${l}</button>`).join('')};
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);r();save();label();newQ()});r();
+}
+chips('posRow',[1,2,3,4,5].map(p=>[p,p]),v=>S.pos.includes(+v),v=>{v=+v;if(S.pos.includes(v)){if(S.pos.length>1)S.pos=S.pos.filter(x=>x!==v)}else S.pos=[...S.pos,v].sort()});
+chips('modeRow',[['name','Name it'],['find','Find it']],v=>S.mode===v,v=>S.mode=v);
+chips('ansRow',[['int','Intervals'],['note','Note names']],v=>S.ans===v,v=>S.ans=v);
+chips('boxRow',[['1','Show'],['0','Hide']],v=>S.box===(v==='1'),v=>S.box=v==='1');
+const ks=$('key');ks.innerHTML=NN.map((n,i)=>`<option value="${i}">${n} minor</option>`).join('');ks.value=S.root;
+ks.addEventListener('change',()=>{S.root=+ks.value;S.miss={};save();label();newQ()});
+$('reset').addEventListener('click',()=>{Object.assign(S,{score:0,total:0,streak:0,times:[],miss:{}});save();stats()});
+function label(){const p=[...S.pos].sort();$('keyline').textContent=`${NN[S.root]} minor · position${p.length>1?'s':''} ${p.join(', ')}`}
+const ro=new ResizeObserver(()=>draw());ro.observe($('svg'));
+label();stats();newQ();
+}
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>
